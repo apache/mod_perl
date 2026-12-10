@@ -352,26 +352,26 @@ apr_status_t modperl_config_request_cleanup(pTHX_ request_rec *r)
     apr_status_t retval;
     MP_dRCFG;
 
-    retval = modperl_callback_per_dir(MP_CLEANUP_HANDLER, r, MP_HOOK_RUN_ALL);
-
     /* undo changes to %ENV caused by +SetupEnv, perl-script, or
      * $r->subprocess_env, so the values won't persist  */
     if (MpReqSETUP_ENV(rcfg)) {
         modperl_env_request_unpopulate(aTHX_ r);
     }
 
-    return retval;
+    return modperl_callback_per_dir(MP_CLEANUP_HANDLER, r, MP_HOOK_RUN_ALL);
 }
 
 apr_status_t modperl_config_req_cleanup(void *data)
 {
     request_rec *r = (request_rec *)data;
-    apr_pool_t *p = r->main ? r->main->pool : r->pool;
+    apr_pool_t *p = r->pool;
     modperl_interp_t *interp = modperl_interp_pool_get(p);
     if (interp && interp->perl)
         return modperl_config_request_cleanup(interp->perl, r);
     dTHX;
-    return modperl_config_request_cleanup(aTHX_ r);
+    if (aTHX)
+        return modperl_config_request_cleanup(aTHX_ r);
+    return APR_SUCCESS;
 }
 
 void *modperl_get_perl_module_config(ap_conf_vector_t *cv)

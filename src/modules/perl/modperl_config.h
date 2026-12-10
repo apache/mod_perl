@@ -74,11 +74,10 @@ void modperl_set_perl_module_config(ap_conf_vector_t *cv, void *cfg);
     ap_set_module_config((v), &perl_module, (c))
 #endif
 
-#define modperl_config_req_init(r, rcfg)                    \
-    if (!(rcfg)) {                                          \
-        (rcfg) = modperl_config_req_new(r);                 \
-        modperl_set_module_config((r)->request_config, (rcfg)); \
-    }
+#define modperl_config_req_init(r, rcfg)                  \
+    if (!(rcfg))                                          \
+        (rcfg) = modperl_config_req_new(r);               \
+    modperl_set_module_config((r)->request_config, (rcfg))
 
 #define modperl_config_req_get(r)                               \
     (r ? (modperl_config_req_t *)                               \
@@ -88,10 +87,9 @@ void modperl_set_perl_module_config(ap_conf_vector_t *cv, void *cfg);
     modperl_config_req_t *rcfg = modperl_config_req_get(r)
 
 #define modperl_config_con_init(c, ccfg)                 \
-    if (!ccfg) {                                         \
-        ccfg = modperl_config_con_new(c);                \
-        modperl_set_module_config((c)->conn_config, (ccfg)); \
-    }
+    if (!(ccfg))                                         \
+        (ccfg) = modperl_config_con_new(c);              \
+     modperl_set_module_config((c)->conn_config, (ccfg))
 
 #define modperl_config_con_get(c)                               \
     (c ? (modperl_config_con_t *)                               \

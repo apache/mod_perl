@@ -421,9 +421,8 @@ modperl_interp_t *modperl_interp_select(request_rec *r, conn_rec *c, server_rec 
 {
     s = r ? r->server : c ? c->base_server : s;
     MP_dSCFG(s);
-    MP_dDCFG;
+
     modperl_config_con_t *ccfg = NULL;
-    modperl_config_req_t *rcfg = NULL;
     const char *desc = NULL;
     modperl_interp_t *interp = NULL;
     apr_pool_t *p;
@@ -483,7 +482,7 @@ modperl_interp_t *modperl_interp_select(request_rec *r, conn_rec *c, server_rec 
     PERL_SET_CONTEXT(interp->perl);
     modperl_thx_interp_set(interp->perl, interp);
 
-    /* make sure ccfg/rcfg is initialized */
+    /* make sure ccfg is initialized */
     modperl_config_con_init(c, ccfg);
 
     if (ccfg && ccfg->interp == NULL)

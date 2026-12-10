@@ -165,7 +165,7 @@ int modperl_callback_run_handlers(int idx, int type,
     }
 
     if (r || c) {
-        p = c ? c->pool : r->pool;
+        p = r ? r->pool : c->pool;
     }
     else {
         p = pconf;
