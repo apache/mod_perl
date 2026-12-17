@@ -158,6 +158,8 @@ sub handler : FilterConnectionHandler {
     my $rv = $filter->next->get_brigade($ctx_bb, $mode, $block, $readbytes);
     return $rv unless $rv == APR::Const::SUCCESS;
 
+    my $line = '';
+    my $body;
     while (!$ctx_bb->is_empty) {
         my $b = $ctx_bb->first;
 
@@ -175,6 +177,23 @@ sub handler : FilterConnectionHandler {
         $b->remove;
         debug "filter read:\n[$data]";
 
+        #
+        # A single header line may be split across multiple buckets.
+        # If parsing headers and there is no newline character in
+        # the data, append the data to $line and keep reading.
+        #
+        if (!$body) {
+            if (index($data, "\n") >= 0) {
+                $data = $line . $data;
+                $line = '';
+                debug "filter found newline, completed line:\n[$data]";
+            } else {
+                $line .= $data;
+                debug "filter no newline, partial line:\n[$line]";
+                next;
+            }
+        }
+
         # check that we really work only on the headers
         die "This filter should not ever receive the request body, " .
             "but HTTP headers" if ($data||'') eq $request_body;
@@ -186,6 +205,7 @@ sub handler : FilterConnectionHandler {
             debug "queued header [$header]";
         }
         elsif ($data =~ /^[\r\n]+$/) {
+            $body = 1;
             # normally the body will start coming in the next call to
             # get_brigade, so if your filter only wants to work with
             # the headers, it can decline all other invocations if that
