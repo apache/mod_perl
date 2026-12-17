@@ -17,23 +17,24 @@ Also refer to the Apache::Test changes log file, at Apache-Test/Changes
 =item 2.0.14 November 22, 2026
 
 Check offset in mpxs_Apache2__RequestRec_write() [Satoru Yano
-<yano@satoru.net>]
+<yano@satoru.net>] [CVE-2026-116799]
 
 Use SvPV_nolen() with apr_pstrdup() for ERRSV handling where necessary [Satoru
-Yano <yano@satoru.net>]
+Yano <yano@satoru.net>] [CVE-2026-116772]
 
 In modperl_perl_global_svpv_save()/modperl_perl_global_svpv_restore(), use a
 full copy of the SV so that undef ($/ = undef, slurp mode) and reference
 ($/ = \4096, fixed-length records) values are preserved faithfully [Steve Hay,
-Satoru Yano <yano@satoru.net>]
+Satoru Yano <yano@satoru.net>] [CVE-2026-116043]
 
 Check len in mpxs_Apache2__Module_loaded() [Satoru Yano <yano@satoru.net>]
+[CVE-2026-116032]
 
 Use apr_palloc() in mpxs_Apache2__RequestRec_set_basic_credentials() [Satoru
-Yano <yano@satoru.net>]
+Yano <yano@satoru.net>] [CVE-2026-116005]
 
 Abort when necessary in modperl_interp_new() and modperl_list_new [Steve Hay,
-Satoru Yano <yano@satoru.net>]
+Satoru Yano <yano@satoru.net>] [CVE-2026-116001]
 
 Use I32 rather than int for 'namelen' argument, fixing an incompatible
 function pointer error/warning in a 32-bit build [Joe Orton]
