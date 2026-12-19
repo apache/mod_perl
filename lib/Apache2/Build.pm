@@ -656,7 +656,7 @@ sub has_clang {
 
     return 0 unless $has_version;
 
-    return $has_version =~ m/Clang/;
+    return $has_version =~ m/clang/i;
 }
 
 sub cmp_tuples {
