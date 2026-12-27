@@ -21,6 +21,7 @@ use warnings FATAL => 'all';
 
 use mod_perl2;
 
+use Apache2::Log ();
 use Apache2::RequestIO ();
 use Apache2::RequestRec ();
 use Apache2::RequestUtil ();
@@ -719,6 +720,14 @@ sub noh_xref {
     return unless has($r, "xref");
 
     (my $thing = $r->path_info) =~ s:^/::;
+
+    unless (defined $thing && $thing =~ /\A[A-Za-z_]\w*(?:::\w+)*\z/) {
+        $r->log->warn("Apache2::Status: rejected invalid noh_xref argument: '$thing'");
+        $r->status(Apache2::Const::HTTP_BAD_REQUEST);
+        $r->print("Invalid symbol name\n");
+        return Apache2::Const::OK;
+    }
+
     $r->print("Xref of $thing\n");
     B::Xref::compile($thing)->();
 }
