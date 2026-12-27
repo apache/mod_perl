@@ -257,7 +257,17 @@ MP_INLINE SSize_t modperl_request_read(pTHX_ request_rec *r,
     char *tmp = buffer;
     apr_bucket_brigade *bb;
 
-    if (len <= 0) {
+    /* Belt-and-braces guard: callers are expected to validate len
+     * before calling this function, but reject zero or any value that
+     * wraps into the top half of the unsigned range (i.e. would be
+     * negative if treated as signed) to prevent writing into an
+     * un-grown buffer.  The Size_t type is unsigned, so the classic
+     * "len <= 0" check only catches zero.  The portable way to test for
+     * a wrapped negative without relying on SSIZE_MAX (unavailable on
+     * MSVC) is to check the high bit: values > (Size_t)-1>>1 would be
+     * negative if reinterpreted as signed.
+     */
+    if (len == 0 || len > ((Size_t)-1 >> 1)) {
         return 0;
     }
 

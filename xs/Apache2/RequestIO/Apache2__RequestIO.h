@@ -212,6 +212,15 @@ static MP_INLINE long mpxs_ap_get_client_block(pTHX_ request_rec *r,
 {
     long nrd = 0;
 
+    /* Reject non-positive sizes before any unsigned conversion.  Without this
+     * check a negative bufsiz reaches mpxs_sv_grow as a large unsigned value
+     * (wrap-around), so SvGROW never allocates the buffer, and the subsequent
+     * ap_get_client_block() call writes data into unallocated heap space.
+     */
+    if (bufsiz <= 0) {
+        Perl_croak(aTHX_ "get_client_block: BUFSIZ must be greater than zero");
+    }
+
     mpxs_sv_grow(buffer, bufsiz);
 
     nrd = ap_get_client_block(r, SvPVX(buffer), bufsiz);
@@ -271,13 +280,23 @@ static SV *mpxs_Apache2__RequestRec_read(pTHX_ request_rec *r,
 
     (void)SvPV_force(buffer, blen); /* make it a valid PV */
 
-    if (len <= 0) {
+    /* Validate length while still in the signed domain: treat any value that
+     * would be negative if interpreted as a signed type as an error.  The
+     * typemap maps apr_size_t to UV, so a Perl -1 arrives as SIZE_MAX here;
+     * the old "len <= 0" guard never fired for such values because an
+     * unsigned value is never less than zero.  The portable way to test for
+     * a wrapped negative without relying on SSIZE_MAX (unavailable on MSVC)
+     * is to check the high bit: values > (apr_size_t)-1>>1 would be negative
+     * if reinterpreted as signed.
+     * This mirrors the signed-domain validation used in mpxs_Apache2__RequestRec_write().
+     */
+    if (len > ((apr_size_t)-1 >> 1)) {
         Perl_croak(aTHX_ "The LENGTH argument can't be negative");
     }
 
     /* handle negative offset */
     if (offset < 0) {
-	if (-offset > (int)blen) Perl_croak(aTHX_ "Offset outside string");
+        if (-offset > (apr_off_t)blen) Perl_croak(aTHX_ "Offset outside string");
         offset += blen;
     }
 
