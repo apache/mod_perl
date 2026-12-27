@@ -28,7 +28,7 @@ use Apache2::ServerUtil ();
 
 use File::Spec ();
 
-use Apache2::Const -compile => qw(OK);
+use Apache2::Const -compile => qw(OK HTTP_BAD_REQUEST);
 
 $Apache2::Status::VERSION = '4.01'; # mod_perl 2.0
 
@@ -752,6 +752,14 @@ sub noh_b_graph {
     mkdir $dir, 0755 unless -d $dir;
 
     (my $thing = $r->path_info) =~ s:^/::;
+    # Reject anything that is not a plain Perl package/symbol name.
+    # This prevents shell metacharacter injection and path traversal via ../
+    unless (defined $thing && $thing =~ /\A[A-Za-z_]\w*(?:::\w+)*\z/) {
+        $r->content_type("text/plain");
+        $r->status(Apache2::Const::HTTP_BAD_REQUEST);
+        $r->print("Invalid symbol name\n");
+        return Apache2::Const::HTTP_BAD_REQUEST;
+    }
     $thing =~ s{::}{-}g; # :: is not allowed in the filename on some OS
     my $type = "dot";
     my $file = "$dir/$thing.$$.gif";
@@ -789,29 +797,24 @@ sub noh_b_graph {
 sub B::Graph::TIEHANDLE {
     my ($class, $r, $file) = @_;
 
-    if ($file =~ /^([^<>|;]+)$/) {
-        $file = $1;
-    }
-    else {
-        die "TAINTED data in THING=> ($file)";
-    }
+    # Path validation is performed in noh_b_graph before $file is constructed.
+    # The weak character-blacklist filter that was here is removed; it did not
+    # block $(...), backticks, & or newlines, and the list-form pipe open below
+    # makes it unnecessary in any case.
 
     $ENV{PATH} = join ":", qw{/usr/bin /usr/local/bin};
     my $dot = $r->dir_config("Dot") || "dot";
 
     require IO::File;
-    my $pipe = IO::File->new("|$dot -Tgif -o $file");
-    $pipe && $pipe->autoflush(1);
+    # Use list-form pipe open to avoid passing the command through /bin/sh.
+    # This prevents shell metacharacter expansion regardless of $file contents.
+    open(my $pipe, '|-', $dot, '-Tgif', '-o', $file) or return;
+    $pipe->autoflush(1);
 
-    if ($pipe) {
-        return bless {
-            graph => $pipe,
-            r     => $r,
-        }, $class;
-    }
-    else {
-        return;
-    }
+    return bless {
+        graph => $pipe,
+        r     => $r,
+    }, $class;
 }
 
 sub B::Graph::PRINT {
