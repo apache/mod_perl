@@ -15,16 +15,16 @@ Also refer to the Apache::Test changes log file, at Apache-Test/Changes
 =item 2.0.15 December 28, 2026
 
 Validate symbol name in noh_xref() [Michel PRUNET <mprunet@safepic.fr>, Steve
-Hay]
+Hay] [CVE-2026-154398]
 
 Validate symbol name in noh_b_graph() and avoid going through the shell [Michel
-PRUNET <mprunet@safepic.fr>, Steve Hay]
+PRUNET <mprunet@safepic.fr>, Steve Hay] [CVE-2026-154397]
 
 Validate symbol name in noh_b_terse() et al. [Michel PRUNET
-<mprunet@safepic.fr>, Steve Hay]
+<mprunet@safepic.fr>, Steve Hay] [CVE-2026-154396]
 
 Check len in mpxs_Apache2__RequestRec_read() and modperl_request_read()
-[Michael Stevens <mstevens@mstevens.org>, Steve Hay]
+[Michael Stevens <mstevens@mstevens.org>, Steve Hay] [CVE-2026-151086]
 
 Fix t/filter/in_bbs_inject_header.t [Geoff Mottram <geoff@minaret.biz>]
 
